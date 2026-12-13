@@ -358,7 +358,52 @@ checks.
 
 ---
 
-## 14. Sources
+## 14. Backup plan and abort criteria
+
+**No plan is a guarantee.** The LTS release and the stable APK are never
+modified, so the worst case is "the Current track is not promoted" - not a
+broken stable app.
+
+### What is actually guaranteed
+
+- Same package, versionCode and testkey => Android installs the new build over
+  the old one with data intact. This is an OS rule, not a promise from us.
+- The stable `v1.2.0` APK stays published and can be installed again over any
+  later build with the same signature.
+- Nothing is promoted automatically. A release only becomes stable when we
+  push a stable tag, so a bad test build cannot silently replace the stable one.
+- CI checks every patch is applied exactly once and verifies the APK signature
+  before publishing.
+
+### Decision tree if something fails
+
+| Failure | Immediate fallback | Last resort |
+|:--|:--|:--|
+| Morphe patch fails on the base | try another listed target: 21.35.448 -> 21.30.216 -> 21.47.483 | stop the Current track; ship UI options on LTS |
+| Package rename breaks the app | keep the YT Pro base (option A) | stay on LTS until a newer YT Pro exists |
+| Base boots but a core feature regresses | keep it as a prerelease; fix one patch at a time | do not promote |
+| Data or login problems after switching | keep the test APK, document backup/restore | roll back to v1.2.0; clear data only as a last step |
+| v1.2.1 still black-screens | use Diagnostics -> Share; reinstall microG; disable Play Services temporarily | disable auto-open completely: always show the checklist |
+| Google account row fails | it is optional and can be removed | use YouTube's own account screen |
+| Promotion workflow fails | the APK is still on the test release; fix and re-run with a new tag | keep the stable release unchanged |
+| APKMirror download is blocked | one manual download, then pin it in our own release | stay on the existing base |
+
+### Abort criteria
+
+Stop the Current track (keep LTS) if any of these is true:
+
+- two or more unresolved crashes in the test build;
+- any report of lost data, logins or downloads;
+- the only way forward is changing the package name or signing key;
+- no device proof from a real phone before promotion;
+- the patch set needs a YouTube version Morphe does not list.
+
+The LTS is the backup plan: it keeps working while the Current track is
+experimental.
+
+---
+
+## 15. Sources
 
 - APKMirror YouTube: https://www.apkmirror.com/apk/google-inc/youtube/
 - YouTube 21.26.364 (Jun 27, 2026):
