@@ -68,6 +68,18 @@ def test_sources() -> None:
         check(f"source: {path.name} has no replacement character",
               "\ufffd" not in text)
 
+    # Regression: Window.getInsetsController() before the decor exists threw
+    # NullPointerException in PhoneWindow on Android 16 and closed the app.
+    setup = (root / "setup-src/com/gold/youtube/MicroG/MicroGActivity.java")
+    body = setup.read_text(encoding="utf-8").split("protected void onCreate", 1)[1]
+    body = body.split("private void showFatal", 1)[0]
+    check("setup: content view is set before applyWindow",
+          body.index("setContentView(root)") < body.index("applyWindow()"))
+    check("setup: applyWindow is guarded",
+          "catch (Throwable ignored)" in
+          setup.read_text(encoding="utf-8").split("private void applyWindow", 1)[1]
+          .split("private void applyInsets", 1)[0])
+
 
 def test_work(work: pathlib.Path) -> None:
     manifest = (work / "AndroidManifest.xml").read_text(encoding="utf-8")
@@ -120,7 +132,7 @@ def test_work(work: pathlib.Path) -> None:
     check("settings: existing microG row kept",
           'android:key="microg_settings"' in prefs)
     check("settings: About build marker v2.0-lts",
-          'android:summary="21.26.364 (v2.0-lts-2)"' in prefs)
+          'android:summary="21.26.364 (v2.0-lts-3)"' in prefs)
     check("settings: one About screen only",
           prefs.count('android:key="youtube_settings_screen_13_about"') == 1)
 

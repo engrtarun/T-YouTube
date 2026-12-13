@@ -99,10 +99,10 @@ public final class MicroGActivity extends Activity {
         try {
             CrashLog.install(this);
             CrashLog.writeStartupReport(this);
-            applyWindow();
             root = new FrameLayout(this);
             root.setBackgroundColor(BG);
             setContentView(root);
+            applyWindow();
             applyInsets();
             manageMode = MODE_MANAGE.equals(getIntent().getStringExtra(EXTRA_MODE));
             if (handleInstallResult(getIntent())) {
@@ -1477,16 +1477,24 @@ public final class MicroGActivity extends Activity {
         Window window = getWindow();
         window.setStatusBarColor(BG);
         window.setNavigationBarColor(BG);
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller != null) {
-                controller.setSystemBarsAppearance(
-                        0,
-                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+        try {
+            // getDecorView() installs the decor if it is missing. Without it
+            // PhoneWindow.getInsetsController() dereferences a null DecorView
+            // and throws NullPointerException on Android 16.
+            View decor = window.getDecorView();
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController controller = window.getInsetsController();
+                if (controller != null) {
+                    controller.setSystemBarsAppearance(
+                            0,
+                            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+                }
+            } else if (decor != null) {
+                decor.setSystemUiVisibility(0);
             }
-        } else {
-            window.getDecorView().setSystemUiVisibility(0);
+        } catch (Throwable ignored) {
+            // Bar colours are cosmetic; never let them stop setup.
         }
     }
 

@@ -195,7 +195,7 @@ jobs:
           grep -q 'onWindowFocusChanged(Z)V' work/smali_classes10/com/gold/extension/youtube/brand/ZVersionReelBackView.smali
           grep -q 'if-nez v0, :done' work/smali_classes10/com/gold/extension/youtube/brand/ZVersionWatermark.smali
           grep -q 'onVisibilityChanged(Landroid/view/View;I)V' work/smali_classes10/com/gold/extension/youtube/brand/ZVersionWatermark.smali
-          grep -q "21.26.364 (v2.0-lts-2)" work/res/xml/youtube_prefs.xml
+          grep -q "21.26.364 (v2.0-lts-3)" work/res/xml/youtube_prefs.xml
           unzip -p dist/T-YouTube-Zversion.apk classes10.dex | grep -a -q "ZVersionReelBackView"
 
           python3 ci/test-one-app.py --work work --dex build/setup-dex/classes.dex \
@@ -233,7 +233,7 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" \
               --title "T YouTube test build $GITHUB_REF_NAME" \
-              --notes "T YouTube v2.0-lts-2 test build, built from stable v1.0.1 at commit $GITHUB_SHA. Adds a crash recorder: the app writes Android's exit history and stack traces to Download/T-YouTube and shows them under Setup > Crash report, so a launch failure can be read on the phone without adb. The one-app build: bundled MicroG-RE 7.6.1 -noicon (up from 7.3.0) is installed by the setup screen, so there is no separate microG download and only T YouTube gets an icon. Includes the v1.2.1 launch guard (never opens YouTube without a ready microG, so no black screen), the optional Google sign-in row (Android's normal account screen), and Diagnostics > Share for reports without USB debugging. Keeps the v1.2.0 one-app setup, hidden microG icon, Issue #2 watermark fix (11.5sp at 0.55 alpha) and the no-op checkGmsCore. Package, version code and AOSP testkey signature are unchanged, so it installs over v1.2.0 with data intact. Classic/New UI switch and the rebased Current track are NOT in this build. See T-YouTube-Zversion-TEST-README.txt for the device checklist." \
+              --notes "T YouTube v2.0-lts-3 test build, built from stable v1.0.1 at commit $GITHUB_SHA. Fixes the instant close on Android 16: the setup screen asked Window.getInsetsController() before the window decor existed, so PhoneWindow threw NullPointerException inside applyWindow and the process died during onCreate. applyWindow now runs after setContentView, installs the decor first and is fully guarded; any setup failure shows a readable crash screen instead of closing. Keeps the v2.0-lts-2 crash recorder (exit history and stack traces written to Download/T-YouTube and shown under Setup > Crash report), the one-app build, bundled MicroG-RE 7.6.1 -noicon (up from 7.3.0), the v1.2.1 launch guard, the optional Google sign-in row and Diagnostics > Share. Package, version code and AOSP testkey signature are unchanged, so it installs over v1.2.0 with data intact. Classic/New UI switch and the rebased Current track are NOT in this build. See T-YouTube-Zversion-TEST-README.txt for the device checklist." \
               --prerelease \
               dist/T-YouTube-Zversion.apk \
               dist/T-YouTube-Zversion-TEST-README.txt

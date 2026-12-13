@@ -1,4 +1,4 @@
-T YouTube v2.0-lts-2 test build (crash recorder, one app, latest microG, launch guard)
+T YouTube v2.0-lts-3 test build (crash recorder, one app, latest microG, launch guard)
 =====================================================================================
 
 Package: com.gold.android.youtube
@@ -8,14 +8,22 @@ Min Android: 10 (API 29)
 APK size: (filled in by CI)
 SHA-256: (filled in by CI)
 
-WHAT IS NEW IN v2.0-lts-2
+WHAT IS NEW IN v2.0-lts-3
 -------------------------
-0) Crash recorder (new in v2.0-lts-2)
-   If T YouTube closes on launch, the reason is no longer invisible. The app
-   reads Android's own exit history (the stack trace the system kept for this
-   package), writes it to Download/T-YouTube, and lists it under
-   Setup > Crash report > Save. Use that file when reporting a crash; USB
-   debugging and adb are not needed.
+0) The instant close is fixed (new in v2.0-lts-3)
+   Symptom: tap T YouTube, the screen flashes and the app disappears before
+   setup can draw. Cause: the setup screen called
+   Window.getInsetsController() before the window had a decor view, so
+   PhoneWindow threw NullPointerException inside applyWindow and the process
+   died during onCreate. Fix: the content view is set first, applyWindow
+   installs the decor and is fully guarded, and any setup failure now shows a
+   readable crash screen instead of closing.
+
+1) Crash recorder (new in v2.0-lts-2)
+   If T YouTube ever closes on launch again, the reason is no longer
+   invisible. The app reads Android's own exit history (the stack trace the
+   system kept for this package), writes it to Download/T-YouTube, and lists
+   it under Setup > Crash report > Save. No USB debugging and no adb needed.
 
 WHAT WAS NEW IN v2.0-lts
 ------------------------
@@ -43,7 +51,7 @@ WHAT WAS NEW IN v2.0-lts
    reporting a crash; USB debugging is not needed.
 
 5) Build marker
-   About shows "Play Store Version 21.26.364 (v2.0-lts-2)".
+   About shows "Play Store Version 21.26.364 (v2.0-lts-3)".
 
 WHAT WAS NEW IN v1.2.0
 ----------------------
