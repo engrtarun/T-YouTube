@@ -1,6 +1,6 @@
 # T YouTube v2.0 - latest-YouTube track, one-app polish, Google sign-in
 
-Status: **plan ready, not started**
+Status: **P0 shipped as `test-v2.0-lts-1` (CI build 2026-12-13); Current track not started**
 Written: 2026-12-13
 Owner: engrtarun / OpenCode
 Related: `tasks/plan.md` (v1.2.0), `TEST-CHANGES.md`, `docs/design/one-app-setup.md`
@@ -43,7 +43,7 @@ Related: `tasks/plan.md` (v1.2.0), `TEST-CHANGES.md`, `docs/design/one-app-setup
 | Package | `com.gold.android.youtube` |
 | versionCode | `2147483647` (max int) |
 | Signature | AOSP `testkey` |
-| microG | bundled MicroG-RE 7.3.0 `-noicon`, arm64-v8a + armeabi-v7a |
+| microG | bundled MicroG-RE 7.3.0 `-noicon`, arm64-v8a + armeabi-v7a (v2.0-lts: 7.6.1) |
 | Launcher | one alias, retargeted to the setup activity |
 
 The LTS model is deliberate: the same signature, package and version code mean
@@ -61,6 +61,14 @@ every new T YouTube build installs over the old one with data intact.
 | Our base | **21.26.364** | Jun 27, 2026 |
 
 Source: APKMirror YouTube pages, fetched 2026-12-13.
+
+Cross-check (2026-12-13): APKMirror served `21.50.522-BETA` as the current
+upload, so the plan's version list is accurate. Morphe `Constants.kt` (raw,
+`main`) still lists `21.35.448` as the newest non-experimental target and
+`21.47.483` as experimental. MicroG-RE's newest stable is **7.6.1** (Dec 11),
+not 7.3.0; `test-v2.0-lts-1` bundles 7.6.1. MicroG-RE's authenticator account
+type is `app.revanced`, not `com.google` - the v1.2.1 Google row filtered on
+`com.google` only and could show an empty account screen; fixed in v2.0-lts.
 
 ### UI / product changes since our base
 
