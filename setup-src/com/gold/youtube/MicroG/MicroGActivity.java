@@ -15,6 +15,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,6 +28,7 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 /**
  * First-run setup for the bundled microG-RE package.
@@ -204,6 +206,12 @@ public final class MicroGActivity extends Activity {
             return;
         }
         if (MicroGInstaller.isInstalled(this) && MicroGInstaller.isEnabled(this)) {
+            if (!MicroGInstaller.isReady(this)) {
+                // An older microG can look healthy in Settings but crash
+                // YouTube on launch. Offer the update instead of forwarding.
+                showChecklist();
+                return;
+            }
             SetupPrefs.putBoolean(this, SetupPrefs.KEY_WELCOME_SEEN, true);
             SetupPrefs.putBoolean(this, SetupPrefs.KEY_SETUP_COMPLETE, true);
             openApp();
@@ -214,33 +222,51 @@ public final class MicroGActivity extends Activity {
             return;
         }
         if (SetupPrefs.getBoolean(this, SetupPrefs.KEY_WELCOME_SEEN, false)) {
-            openApp();
+            // Never forward to YouTube without a working microG: it closes
+            // with a black screen. Returning users land on the checklist.
+            showChecklist();
             return;
         }
         showWelcome();
     }
 
     private void openApp() {
+        if (!MicroGInstaller.isInstalled(this) || !MicroGInstaller.isEnabled(this)) {
+            showChecklist();
+            return;
+        }
         Intent incoming = getIntent();
         Intent target = incoming == null
                 ? new Intent(Intent.ACTION_MAIN)
                 : new Intent(incoming);
-        target.setClassName(this, MAIN_ACTIVITY);
+        target.setClassName(getPackageName(), MAIN_ACTIVITY);
         target.removeExtra(EXTRA_MODE);
         target.removeExtra(EXTRA_INSTALL_STATUS);
         target.removeExtra(EXTRA_INSTALL_MESSAGE);
+        // This activity is already in the foreground. Keeping NEW_TASK from
+        // the launcher intent makes Android reparent the task and finish this
+        // activity mid-transition, which showed up as a black screen.
+        target.removeFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        target.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         if (target.getAction() == null) {
             target.setAction(Intent.ACTION_MAIN);
             target.addCategory(Intent.CATEGORY_LAUNCHER);
         }
-        target.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
         try {
             startActivity(target);
-        } catch (Exception ignored) {
+        } catch (Throwable first) {
+            Log.e("TytSetup", "Could not open MainActivity", first);
             try {
                 Intent plain = new Intent(this, Class.forName(MAIN_ACTIVITY));
+                plain.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                 startActivity(plain);
-            } catch (Exception second) {
+            } catch (Throwable second) {
+                Log.e("TytSetup", "Could not open MainActivity by class", second);
+                Toast.makeText(this,
+                        "T YouTube could not start. Open the app again.",
+                        Toast.LENGTH_LONG).show();
                 finish();
                 return;
             }
@@ -251,11 +277,18 @@ public final class MicroGActivity extends Activity {
     private void later() {
         SetupPrefs.putBoolean(this, SetupPrefs.KEY_WELCOME_SEEN, true);
         SetupPrefs.putBoolean(this, SetupPrefs.KEY_SETUP_LATER, true);
-        if (manageMode) {
-            finish();
-        } else {
+        if (!manageMode
+                && MicroGInstaller.isInstalled(this)
+                && MicroGInstaller.isEnabled(this)) {
             openApp();
+            return;
         }
+        if (!manageMode) {
+            Toast.makeText(this,
+                    "Install microG to use T YouTube. Tap the app again to continue.",
+                    Toast.LENGTH_LONG).show();
+        }
+        finish();
     }
 
     // ---------------------------------------------------------------- welcome
@@ -364,6 +397,8 @@ public final class MicroGActivity extends Activity {
         addMicroGRow();
         addNotificationRow();
         addBatteryRow();
+        addGoogleAccountRow();
+        addDiagnosticsRow();
 
         final boolean canContinue = ready;
         String primaryLabel;
@@ -546,6 +581,92 @@ public final class MicroGActivity extends Activity {
             };
         }
         addRow("Battery", subtitle, "RECOMMENDED", DIM, action, CYAN, actionRun);
+    }
+
+    private void addGoogleAccountRow() {
+        boolean ready = MicroGInstaller.isInstalled(this)
+                && MicroGInstaller.isEnabled(this);
+        String subtitle;
+        String action = null;
+        Runnable actionRun = null;
+        if (!ready) {
+            subtitle = "Available after microG is installed.";
+        } else {
+            subtitle = "Optional. Subscriptions, history and playlists.";
+            action = "Sign in";
+            actionRun = new Runnable() {
+                @Override
+                public void run() {
+                    openGoogleAccount();
+                }
+            };
+        }
+        addRow("Google account", subtitle, "OPTIONAL", DIM, action, CYAN, actionRun);
+    }
+
+    private void openGoogleAccount() {
+        Intent intent = new Intent(Settings.ACTION_ADD_ACCOUNT);
+        intent.putExtra(Settings.EXTRA_ACCOUNT_TYPES, new String[]{"com.google"});
+        try {
+            startActivity(intent);
+            return;
+        } catch (Throwable first) {
+            Log.w("TytSetup", "No add-account screen", first);
+        }
+        try {
+            startActivity(new Intent(Settings.ACTION_SETTINGS));
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void addDiagnosticsRow() {
+        addRow("Diagnostics", "Version, microG state and last error.", "HELP", DIM,
+                "Share", CYAN, new Runnable() {
+                    @Override
+                    public void run() {
+                        shareDiagnostics();
+                    }
+                });
+    }
+
+    private void shareDiagnostics() {
+        StringBuilder out = new StringBuilder();
+        out.append("T YouTube diagnostics\n");
+        try {
+            android.content.pm.PackageInfo info = getPackageManager()
+                    .getPackageInfo(getPackageName(), 0);
+            out.append("T YouTube: ").append(info.versionName)
+                    .append(" (").append(info.versionCode).append(")\n");
+        } catch (Throwable e) {
+            out.append("T YouTube: unknown\n");
+        }
+        out.append("Android: ").append(Build.VERSION.RELEASE)
+                .append(" (SDK ").append(Build.VERSION.SDK_INT).append(")\n");
+        out.append("Device: ").append(Build.MANUFACTURER)
+                .append(" ").append(Build.MODEL).append("\n");
+        out.append("ABI: ").append(Build.SUPPORTED_ABIS.length > 0
+                ? Build.SUPPORTED_ABIS[0] : "unknown").append("\n");
+        out.append("microG installed: ").append(MicroGInstaller.isInstalled(this)).append("\n");
+        out.append("microG enabled: ").append(MicroGInstaller.isEnabled(this)).append("\n");
+        out.append("microG version: ").append(MicroGInstaller.installedVersionName(this))
+                .append(" (").append(MicroGInstaller.installedVersionCode(this)).append(")\n");
+        out.append("microG ready: ").append(MicroGInstaller.isReady(this)).append("\n");
+        out.append("microG official: ").append(MicroGInstaller.isOfficialSignature(this)).append("\n");
+        out.append("Last install status: ").append(SetupPrefs.getInt(
+                this, SetupPrefs.KEY_LAST_STATUS, Integer.MIN_VALUE)).append("\n");
+        out.append("Last install message: ").append(SetupPrefs.getString(
+                this, SetupPrefs.KEY_LAST_MESSAGE, "")).append("\n");
+        out.append("Pending install: ").append(SetupPrefs.getBoolean(
+                this, SetupPrefs.KEY_PENDING_INSTALL, false)).append("\n");
+
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType("text/plain");
+        send.putExtra(Intent.EXTRA_SUBJECT, "T YouTube diagnostics");
+        send.putExtra(Intent.EXTRA_TEXT, out.toString());
+        try {
+            startActivity(Intent.createChooser(send, "Share diagnostics"));
+        } catch (Throwable ignored) {
+        }
     }
 
     private void continueFromChecklist() {
@@ -1067,6 +1188,15 @@ public final class MicroGActivity extends Activity {
             }
         });
         content.addView(open, matchHeightLp(52, 28));
+
+        TextView signIn = textButton("Sign in with Google (optional)", CYAN);
+        signIn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openGoogleAccount();
+            }
+        });
+        content.addView(signIn, matchHeightLp(48, 4));
 
         TextView review = textButton("Review setup", CYAN);
         review.setOnClickListener(new View.OnClickListener() {
