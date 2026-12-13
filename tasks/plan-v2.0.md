@@ -1,4 +1,4 @@
-# T YouTube v1.3.0 - latest-YouTube track, one-app polish, Google sign-in
+# T YouTube v2.0 - latest-YouTube track, one-app polish, Google sign-in
 
 Status: **plan ready, not started**
 Written: 2026-12-13
@@ -224,7 +224,7 @@ runtime, and adding React Native would add a second runtime, megabytes of
 native libraries and a second set of failure modes.
 
 If the docs need React later, rebuild `docs/` with Vite + React as a separate
-site. Not part of v1.3.0. For now the static `docs/index.html` stays, because it
+site. Not part of v2.0. For now the static `docs/index.html` stays, because it
 works offline and on GitHub Pages without a build step.
 
 ---
@@ -354,7 +354,7 @@ checks.
    (package rename)?
 4. Do we want free app-icon variants now that YouTube puts them behind
    Premium?
-5. Version marker: `v1.3.0` for LTS or `v1.3.0-lts` / `v1.3.0-current`?
+5. Version marker: `v2.0` for LTS or `v2.0-lts` / `v2.0-current`?
 
 ---
 
