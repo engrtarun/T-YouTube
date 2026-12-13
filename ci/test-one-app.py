@@ -191,6 +191,19 @@ def test_work(work: pathlib.Path) -> None:
             check(f"setup: {name} hash pinned", sha in source)
             check(f"setup: {name} size pinned", str(size) + "L" in source)
 
+    activity = (pathlib.Path(__file__).resolve().parent.parent
+                / "setup-src/com/gold/youtube/MicroG/MicroGActivity.java")
+    if activity.is_file():
+        source = activity.read_text(encoding="utf-8")
+        check("setup: never auto-opens without a ready microG",
+              "!MicroGInstaller.isReady(this)" in source)
+        check("setup: drops NEW_TASK before launching YouTube",
+              "removeFlags(Intent.FLAG_ACTIVITY_NEW_TASK)" in source)
+        check("setup: Google account uses the system screen",
+              "Settings.ACTION_ADD_ACCOUNT" in source)
+        check("setup: install failures are caught",
+              "catch (Throwable second)" in source)
+
 
 def test_dex(dex: pathlib.Path) -> None:
     data = dex.read_bytes()
@@ -202,6 +215,10 @@ def test_dex(dex: pathlib.Path) -> None:
           b"Lcom/gold/youtube/MicroG/MicroGInstaller;" in data)
     check("dex: no AndroidX imports",
           b"Landroidx/" not in data)
+    check("dex: Google sign-in action",
+          b"Sign in with Google (optional)" in data)
+    check("dex: diagnostics action",
+          b"Share diagnostics" in data)
 
 
 def test_apk(apk: pathlib.Path) -> None:
