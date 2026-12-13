@@ -1,5 +1,5 @@
-T YouTube v1.2.0 test build (one-app setup)
-============================================
+T YouTube v1.2.1 test build (launch guard + Google sign-in)
+===========================================================
 
 Package: com.gold.android.youtube
 Base: T YouTube v1.0.1 (YouTube 21.26.364)
@@ -8,7 +8,28 @@ Min Android: 10 (API 29)
 APK size: (filled in by CI)
 SHA-256: (filled in by CI)
 
-WHAT IS NEW IN v1.2.0
+WHAT IS NEW IN v1.2.1
+---------------------
+1) No more black screen
+   The launcher no longer forwards to YouTube when microG is missing or older
+   than the bundled build. You get the checklist with Update instead. Later
+   closes with a clear message. If opening YouTube fails, a message is shown
+   instead of a silent black screen.
+
+2) Sign in with Google (optional)
+   Setup and the success screen have a Google account row. It opens Android's
+   normal Google sign-in; microG provides the account service. No second app,
+   and no password is handled by T YouTube.
+
+3) Share diagnostics
+   Setup > Diagnostics > Share sends the T YouTube version, Android version,
+   device, ABI, microG state and the last installer message. Use this when
+   reporting a crash; USB debugging is not needed.
+
+4) Build marker
+   About shows "Play Store Version 21.26.364 (v1.2.1)".
+
+WHAT WAS NEW IN v1.2.0
 ---------------------
 One visible app. Open T YouTube and a short setup screen installs the official
 MicroG-RE 7.3.0 -noicon APK that is already inside the T YouTube APK. No
