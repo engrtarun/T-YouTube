@@ -265,7 +265,8 @@ New workflow `build-base.yml`:
 
 Recover the patch list: decode v1.0.1 once in CI and read
 `res/xml/youtube_prefs.xml`; every enabled Morphe patch leaves a preference
-there. Map those keys back to patch names, then freeze the list in
+there. `ci/extract-patch-list.py` turns the XML into a sorted key list. Map
+those keys back to patch names, then freeze the list in
 `ci/base-patches.txt`.
 
 ### Package-name problem (must be decided)
