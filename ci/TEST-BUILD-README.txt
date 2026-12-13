@@ -1,5 +1,5 @@
-T YouTube v2.0-lts test build (one app, latest microG, launch guard)
-===================================================================
+T YouTube v2.0-lts-2 test build (crash recorder, one app, latest microG, launch guard)
+=====================================================================================
 
 Package: com.gold.android.youtube
 Base: T YouTube v1.0.1 (YouTube 21.26.364)
@@ -8,8 +8,17 @@ Min Android: 10 (API 29)
 APK size: (filled in by CI)
 SHA-256: (filled in by CI)
 
-WHAT IS NEW IN v2.0-lts
------------------------
+WHAT IS NEW IN v2.0-lts-2
+-------------------------
+0) Crash recorder (new in v2.0-lts-2)
+   If T YouTube closes on launch, the reason is no longer invisible. The app
+   reads Android's own exit history (the stack trace the system kept for this
+   package), writes it to Download/T-YouTube, and lists it under
+   Setup > Crash report > Save. Use that file when reporting a crash; USB
+   debugging and adb are not needed.
+
+WHAT WAS NEW IN v2.0-lts
+------------------------
 1) Newer bundled microG: MicroG-RE 7.6.1 (was 7.3.0)
    The setup screen still installs microG for you - no separate download, no
    file manager, no second launcher icon. The bundled bytes come from the
@@ -34,7 +43,7 @@ WHAT IS NEW IN v2.0-lts
    reporting a crash; USB debugging is not needed.
 
 5) Build marker
-   About shows "Play Store Version 21.26.364 (v2.0-lts)".
+   About shows "Play Store Version 21.26.364 (v2.0-lts-2)".
 
 WHAT WAS NEW IN v1.2.0
 ----------------------

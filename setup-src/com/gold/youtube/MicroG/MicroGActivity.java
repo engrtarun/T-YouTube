@@ -96,16 +96,56 @@ public final class MicroGActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        applyWindow();
-        root = new FrameLayout(this);
-        root.setBackgroundColor(BG);
-        setContentView(root);
-        applyInsets();
-        manageMode = MODE_MANAGE.equals(getIntent().getStringExtra(EXTRA_MODE));
-        if (handleInstallResult(getIntent())) {
-            return;
+        try {
+            CrashLog.install(this);
+            CrashLog.writeStartupReport(this);
+            applyWindow();
+            root = new FrameLayout(this);
+            root.setBackgroundColor(BG);
+            setContentView(root);
+            applyInsets();
+            manageMode = MODE_MANAGE.equals(getIntent().getStringExtra(EXTRA_MODE));
+            if (handleInstallResult(getIntent())) {
+                return;
+            }
+            route();
+        } catch (Throwable fatal) {
+            // A setup screen that dies silently is useless: show the reason.
+            try {
+                CrashLog.save(this, "setup",
+                        CrashLog.describe(Thread.currentThread(), fatal));
+            } catch (Throwable ignored) {
+            }
+            showFatal(fatal);
         }
-        route();
+    }
+
+    /** Last-resort screen: readable stack trace instead of an instant close. */
+    private void showFatal(Throwable fatal) {
+        try {
+            String text = CrashLog.describe(Thread.currentThread(), fatal);
+            ScrollView scroll = new ScrollView(this);
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(16), dp(16), dp(16), dp(16));
+            box.setBackgroundColor(BG);
+            TextView title = label("T YouTube setup could not start",
+                    18, RED, Typeface.BOLD);
+            box.addView(title);
+            TextView hint = label(
+                    "Screenshot this screen. The same report is saved in "
+                            + "Download/T-YouTube.", 12, MUTED, Typeface.NORMAL);
+            hint.setPadding(0, dp(8), 0, dp(12));
+            box.addView(hint);
+            TextView body = label(text, 10, TEXT, Typeface.NORMAL);
+            body.setTypeface(Typeface.MONOSPACE);
+            body.setTextIsSelectable(true);
+            box.addView(body);
+            scroll.addView(box);
+            setContentView(scroll);
+        } catch (Throwable ignored) {
+            finish();
+        }
     }
 
     @Override
@@ -399,6 +439,7 @@ public final class MicroGActivity extends Activity {
         addBatteryRow();
         addGoogleAccountRow();
         addDiagnosticsRow();
+        addCrashRow();
 
         final boolean canContinue = ready;
         String primaryLabel;
@@ -633,6 +674,32 @@ public final class MicroGActivity extends Activity {
                 });
     }
 
+    private void addCrashRow() {
+        final String report = CrashLog.exitInfo(this);
+        boolean clean = report.contains("no recorded exits")
+                || report.contains("exit history needs");
+        addRow("Crash report",
+                clean
+                        ? "No crash recorded since install."
+                        : "Last crash is saved in Download/T-YouTube.",
+                "CRASH", DIM, "Save", CYAN, new Runnable() {
+                    @Override
+                    public void run() {
+                        String path = CrashLog.save(
+                                MicroGActivity.this, "report",
+                                CrashLog.buildReport(MicroGActivity.this));
+                        Toast.makeText(MicroGActivity.this,
+                                path.isEmpty()
+                                        ? "Could not save the report"
+                                        : "Saved to " + path,
+                                Toast.LENGTH_LONG).show();
+                        if (!path.isEmpty()) {
+                            shareDiagnostics();
+                        }
+                    }
+                });
+    }
+
     private void shareDiagnostics() {
         StringBuilder out = new StringBuilder();
         out.append("T YouTube diagnostics\n");
@@ -662,6 +729,7 @@ public final class MicroGActivity extends Activity {
                 this, SetupPrefs.KEY_LAST_MESSAGE, "")).append("\n");
         out.append("Pending install: ").append(SetupPrefs.getBoolean(
                 this, SetupPrefs.KEY_PENDING_INSTALL, false)).append("\n");
+        out.append("\n").append(CrashLog.exitInfo(this));
 
         Intent send = new Intent(Intent.ACTION_SEND);
         send.setType("text/plain");

@@ -69,6 +69,11 @@ RECEIVER = (
     '        <receiver android:exported="false" '
     'android:name="com.gold.youtube.MicroG.InstallResultReceiver"/>'
 )
+PROVIDER = (
+    '        <provider android:authorities="com.gold.android.youtube.tytcrash" '
+    'android:exported="false" '
+    'android:name="com.gold.youtube.MicroG.CrashLogProvider"/>'
+)
 
 ALIAS_OLD = (
     '        <activity-alias android:exported="true" '
@@ -230,6 +235,8 @@ def post_conditions(root: pathlib.Path) -> bool:
          'android:name="com.gold.youtube.MicroG.MicroGActivity"' in manifest),
         ("install receiver declared",
          'com.gold.youtube.MicroG.InstallResultReceiver' in manifest),
+        ("crash log provider declared",
+         'com.gold.youtube.MicroG.CrashLogProvider' in manifest),
         ("microG package query kept",
          '<package android:name="app.revanced.android.gms"/>' in manifest),
         ("settings row present",
@@ -268,6 +275,9 @@ def main() -> int:
          "Manifest: make MicroGActivity the single-top setup screen"),
         (MANIFEST, ACTIVITY_NEW, ACTIVITY_NEW + "\n" + RECEIVER,
          "Manifest: declare the install result receiver"),
+        (MANIFEST, ACTIVITY_NEW + "\n" + RECEIVER,
+         ACTIVITY_NEW + "\n" + RECEIVER + "\n" + PROVIDER,
+         "Manifest: declare the crash log provider"),
         (MANIFEST, ALIAS_OLD, ALIAS_NEW,
          "Manifest: retarget the launcher alias to setup"),
         (PREFS, PREFS_ANCHOR, PREFS_NEW,

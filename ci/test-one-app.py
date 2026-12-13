@@ -120,7 +120,7 @@ def test_work(work: pathlib.Path) -> None:
     check("settings: existing microG row kept",
           'android:key="microg_settings"' in prefs)
     check("settings: About build marker v2.0-lts",
-          'android:summary="21.26.364 (v2.0-lts)"' in prefs)
+          'android:summary="21.26.364 (v2.0-lts-2)"' in prefs)
     check("settings: one About screen only",
           prefs.count('android:key="youtube_settings_screen_13_about"') == 1)
 
