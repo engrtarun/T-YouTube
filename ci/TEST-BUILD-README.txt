@@ -1,5 +1,5 @@
-T YouTube v1.2.1 test build (launch guard + Google sign-in)
-===========================================================
+T YouTube v2.0-lts test build (one app, latest microG, launch guard)
+===================================================================
 
 Package: com.gold.android.youtube
 Base: T YouTube v1.0.1 (YouTube 21.26.364)
@@ -8,32 +8,40 @@ Min Android: 10 (API 29)
 APK size: (filled in by CI)
 SHA-256: (filled in by CI)
 
-WHAT IS NEW IN v1.2.1
----------------------
-1) No more black screen
-   The launcher no longer forwards to YouTube when microG is missing or older
-   than the bundled build. You get the checklist with Update instead. Later
-   closes with a clear message. If opening YouTube fails, a message is shown
-   instead of a silent black screen.
+WHAT IS NEW IN v2.0-lts
+-----------------------
+1) Newer bundled microG: MicroG-RE 7.6.1 (was 7.3.0)
+   The setup screen still installs microG for you - no separate download, no
+   file manager, no second launcher icon. The bundled bytes come from the
+   official MorpheApp/MicroG-RE 7.6.1 release, are verified by size + SHA-256
+   while streaming, and are installed through Android's PackageInstaller.
+   If an older microG (for example 7.3.0) is already installed, the checklist
+   shows Update instead of silently opening YouTube.
 
-2) Sign in with Google (optional)
+2) No more black screen (the v1.2.1 launch guard)
+   The launcher never forwards to YouTube when microG is missing, disabled or
+   older than the bundled build. Later closes with a clear message. If opening
+   YouTube fails, a message is shown instead of a silent black screen.
+
+3) Sign in with Google (optional)
    Setup and the success screen have a Google account row. It opens Android's
    normal Google sign-in; microG provides the account service. No second app,
    and no password is handled by T YouTube.
 
-3) Share diagnostics
+4) Share diagnostics
    Setup > Diagnostics > Share sends the T YouTube version, Android version,
    device, ABI, microG state and the last installer message. Use this when
    reporting a crash; USB debugging is not needed.
 
-4) Build marker
-   About shows "Play Store Version 21.26.364 (v1.2.1)".
+5) Build marker
+   About shows "Play Store Version 21.26.364 (v2.0-lts)".
 
 WHAT WAS NEW IN v1.2.0
----------------------
-One visible app. Open T YouTube and a short setup screen installs the official
-MicroG-RE 7.3.0 -noicon APK that is already inside the T YouTube APK. No
-separate microG download, no file manager, no second launcher icon.
+----------------------
+One visible app. Open T YouTube and a short setup screen installs the bundled
+official MicroG-RE -noicon APK that is already inside the T YouTube APK. No
+separate microG download, no file manager, no second launcher icon. (v1.2.0
+shipped microG 7.3.0; this v2.0-lts build ships 7.6.1.)
 
 Two Android packages are still installed. This is an Android rule, not a
 choice: a normal app cannot merge another app's services into itself. microG's
@@ -45,8 +53,8 @@ launcher icon is hidden, so the phone shows only T YouTube.
    loops or re-opens a denied system prompt.
 
 2) Bundled microG
-   microg-7.3.0-noicon-arm64-v8a.apk for 64-bit phones and
-   microg-7.3.0-noicon-armeabi-v7a.apk for 32-bit phones. The app picks by
+   microg-7.6.1-noicon-arm64-v8a.apk for 64-bit phones and
+   microg-7.6.1-noicon-armeabi-v7a.apk for 32-bit phones. The app picks by
    Build.SUPPORTED_ABIS, verifies SHA-256 while streaming into Android's
    PackageInstaller, and installs the official bytes unchanged. Android still
    shows its one normal installer confirmation.
@@ -65,31 +73,36 @@ launcher icon is hidden, so the phone shows only T YouTube.
    tied to controls visibility, and absent inline/PiP/Shorts.
 
 6) Build marker
-   About now shows "Play Store Version 21.26.364 (v1.2.0)". The package,
+   About now shows "Play Store Version 21.26.364 (v2.0-lts)". The package,
    versionCode (2147483647), versionName and testkey signature are unchanged.
 
 HOW TO INSTALL
 --------------
 Open the APK on the phone and install it as an update over the existing
-T YouTube v1.0.1 / v1.1.0 build. Do NOT uninstall the old app first (you would
-lose downloads and settings). If Android says "App not installed", stop and
-report it - do not uninstall.
+T YouTube v1.0.1 / v1.1.0 / v1.2.0 build. Do NOT uninstall the old app first
+(you would lose downloads and settings). If Android says "App not installed",
+stop and report it - do not uninstall.
 
-If microG was already installed and working, the setup screen is skipped
-automatically.
+If microG was already installed and current, the setup screen is skipped
+automatically. If microG 7.3.0 (or another older build) is installed, setup
+shows Update; updating keeps the same microG package and signing key.
 
 TEST CHECKLIST
 --------------
-[ ] Install over v1.1.0 without uninstalling; logins, settings and downloads
+[ ] Install over v1.2.0 without uninstalling; logins, settings and downloads
     are still there.
-[ ] If microG was already installed: opening T YouTube goes straight to the
-    app, with no welcome screen.
+[ ] If microG 7.3.0 was already installed: opening T YouTube shows the
+    checklist with Update on the microG row, not a black screen.
+[ ] Tap Update: Android's installer appears once; after it, the checklist shows
+    "microG installed." and Continue is enabled. The Google account is still
+    signed in.
+[ ] If microG 7.6.1 was already installed: opening T YouTube goes straight to
+    the app, with no welcome screen.
 [ ] Fresh install (or after uninstalling microG): the welcome screen appears.
 [ ] Start setup shows the checklist; microG row says Install.
 [ ] Tap Install. Android asks for "Install unknown apps" for T YouTube once.
 [ ] Return from that screen: the install continues automatically.
 [ ] Android's installer appears once. Tap Install.
-[ ] After install: checklist shows "microG installed." and Continue is enabled.
 [ ] Notifications row: Turn on shows the Android prompt once; denying does not
     loop. The row then offers Open settings.
 [ ] Battery row: Allow opens the system exemption screen (or the battery list
@@ -98,7 +111,6 @@ TEST CHECKLIST
 [ ] Later path: from the checklist, tap Later. The app opens. Relaunching does
     not show the welcome screen again.
 [ ] Settings -> Setup & permissions reopens the checklist in manage mode.
-[ ] Installed microG current: microG row shows Installed, no update prompt.
 [ ] Simulate a signature mismatch (install a differently-signed microG build):
     the error explains it and offers Uninstall microG.
 [ ] Unsupported ABI (x86-only emulator): "This phone isn't supported." appears
@@ -118,6 +130,10 @@ KNOWN LIMITS
   universal build from the release page.
 - Setup strings are English-only in this test build.
 - microG remains a separate package; only its icon is hidden.
+- Classic/New UI switch and the rebased Current track (YouTube 21.35.448) are
+  NOT in this v2.0-lts build. They are the next step, not part of this APK.
+- This is still YouTube 21.26.364. New YouTube UI changes that are server-side
+  will reach the app regardless of the APK version.
 
 IF SOMETHING FAILS
 ------------------
@@ -128,5 +144,5 @@ use the "TytSetup" tag:
 
 ROLLBACK
 --------
-Install T YouTube v1.1.0 or v1.0.1 over this build - same signature, no data
+Install T YouTube v1.2.0 or v1.1.0 over this build - same signature, no data
 loss. The hidden microG package can be removed from Android Settings -> Apps.

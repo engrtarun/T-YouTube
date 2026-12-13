@@ -36,8 +36,8 @@ final class MicroGInstaller {
     private static final String TAG = "TytSetup";
 
     static final String MICROG_PACKAGE = "app.revanced.android.gms";
-    static final long MICROG_VERSION_CODE = 255070304L;
-    static final String MICROG_VERSION_NAME = "7.3.0";
+    static final long MICROG_VERSION_CODE = 255070337L;
+    static final String MICROG_VERSION_NAME = "7.6.1";
 
     /** Official MicroG-RE signing certificate (SHA-256). */
     static final String OFFICIAL_CERT_SHA256 =
@@ -48,17 +48,17 @@ final class MicroGInstaller {
 
     private static final String ASSET_DIR = "microg/";
     private static final String ASSET_ARM64 =
-            ASSET_DIR + "microg-7.3.0-noicon-arm64-v8a.apk";
+            ASSET_DIR + "microg-7.6.1-noicon-arm64-v8a.apk";
     private static final String ASSET_V7 =
-            ASSET_DIR + "microg-7.3.0-noicon-armeabi-v7a.apk";
+            ASSET_DIR + "microg-7.6.1-noicon-armeabi-v7a.apk";
 
     static final String SHA_ARM64 =
-            "98e2de8c1543fb2736971b8ba307c2b58c092c96fb6dcebe3c3b8a4538151a23";
+            "4487ec4d5c1a0d37c1690b22c9fa20ffb154a33bf359832190d25515dc129703";
     static final String SHA_V7 =
-            "af89d740a58136779f7406b6f00a546880ee7f3c7472b2a886239ee5a6e43a86";
+            "9bcfe4df692fd57cdd1a7aa441fd1ac2394e71dbdd22ad7adad61d27b0526d5b";
 
-    static final long SIZE_ARM64 = 45648640L;
-    static final long SIZE_V7 = 43445006L;
+    static final long SIZE_ARM64 = 46258163L;
+    static final long SIZE_V7 = 44050433L;
 
     private static final String[] CONFLICTING_PACKAGES = {
             "org.microg.gms",

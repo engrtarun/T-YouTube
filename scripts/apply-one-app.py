@@ -36,20 +36,20 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 LICENSE_SOURCE = REPO / "licenses" / "microg-RE.txt"
 
 MICROG_PACKAGE = "app.revanced.android.gms"
-MICROG_VERSION = "7.3.0"
-MICROG_VERSION_CODE = 255070304
+MICROG_VERSION = "7.6.1"
+MICROG_VERSION_CODE = 255070337
 MICROG_CERT_SHA256 = (
     "0b6c9515afb195fac59601696ba0a7907a0b217ccf720b43148427ccf64343e7"
 )
 
 ASSETS = {
-    "microg-7.3.0-noicon-arm64-v8a.apk": (
-        45648640,
-        "98e2de8c1543fb2736971b8ba307c2b58c092c96fb6dcebe3c3b8a4538151a23",
+    "microg-7.6.1-noicon-arm64-v8a.apk": (
+        46258163,
+        "4487ec4d5c1a0d37c1690b22c9fa20ffb154a33bf359832190d25515dc129703",
     ),
-    "microg-7.3.0-noicon-armeabi-v7a.apk": (
-        43445006,
-        "af89d740a58136779f7406b6f00a546880ee7f3c7472b2a886239ee5a6e43a86",
+    "microg-7.6.1-noicon-armeabi-v7a.apk": (
+        44050433,
+        "9bcfe4df692fd57cdd1a7aa441fd1ac2394e71dbdd22ad7adad61d27b0526d5b",
     ),
 }
 

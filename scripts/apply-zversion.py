@@ -1274,8 +1274,8 @@ def main() -> int:
         root, ABOUT_PREFS,
         'android:key="youtube_downloads_package_name" android:summary="21.20.402"',
         'android:key="youtube_downloads_package_name" '
-        'android:summary="21.26.364 (v1.2.1)"',
-        "About: add a visible v1.2.1 build marker",
+        'android:summary="21.26.364 (v2.0-lts)"',
+        "About: add a visible v2.0-lts build marker",
     ):
         return 1
 
@@ -1401,8 +1401,8 @@ def main() -> int:
             "Shorts: the brand loop starts on the hidden-to-visible transition",
         ),
         (
-            'android:summary="21.26.364 (v1.2.1)"' in about_prefs,
-            "About: the v1.2.1 marker is visible",
+            'android:summary="21.26.364 (v2.0-lts)"' in about_prefs,
+            "About: the v2.0-lts marker is visible",
         ),
         (
             'if-nez v0, :done' in watermark_view

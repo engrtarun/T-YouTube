@@ -484,7 +484,7 @@ public final class MicroGActivity extends Activity {
                 }
             };
         } else if (outdated) {
-            subtitle = "Update available · " + versionName + " > 7.3.0";
+            subtitle = "Update available · " + versionName + " > 7.6.1";
             action = "Update";
             actionRun = new Runnable() {
                 @Override
@@ -592,7 +592,7 @@ public final class MicroGActivity extends Activity {
         if (!ready) {
             subtitle = "Available after microG is installed.";
         } else {
-            subtitle = "Optional. Subscriptions, history and playlists.";
+            subtitle = "Optional. Choose MicroG RE on the next screen.";
             action = "Sign in";
             actionRun = new Runnable() {
                 @Override
@@ -606,7 +606,11 @@ public final class MicroGActivity extends Activity {
 
     private void openGoogleAccount() {
         Intent intent = new Intent(Settings.ACTION_ADD_ACCOUNT);
-        intent.putExtra(Settings.EXTRA_ACCOUNT_TYPES, new String[]{"com.google"});
+        // microG-RE registers its authenticator as "app.revanced"; official Play
+        // Services uses "com.google". Show both when present; filtering on
+        // com.google alone hides microG and leaves an empty account screen.
+        intent.putExtra(Settings.EXTRA_ACCOUNT_TYPES,
+                new String[]{"app.revanced", "com.google"});
         try {
             startActivity(intent);
             return;

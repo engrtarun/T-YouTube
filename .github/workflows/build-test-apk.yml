@@ -22,10 +22,10 @@ env:
   BASE_APK_SHA256: 71b0f782702129a0ddcc80ee0a7150f52fe0099671ab62692766b1c605ebe7fe
   APKTOOL_VERSION: 2.11.1
   CERT_SHA256: a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc
-  MICROG_VERSION: 7.3.0
+  MICROG_VERSION: 7.6.1
   MICROG_CERT_SHA256: 0b6c9515afb195fac59601696ba0a7907a0b217ccf720b43148427ccf64343e7
-  MICROG_ARM64_SHA256: 98e2de8c1543fb2736971b8ba307c2b58c092c96fb6dcebe3c3b8a4538151a23
-  MICROG_V7_SHA256: af89d740a58136779f7406b6f00a546880ee7f3c7472b2a886239ee5a6e43a86
+  MICROG_ARM64_SHA256: 4487ec4d5c1a0d37c1690b22c9fa20ffb154a33bf359832190d25515dc129703
+  MICROG_V7_SHA256: 9bcfe4df692fd57cdd1a7aa441fd1ac2394e71dbdd22ad7adad61d27b0526d5b
 
 jobs:
   build:
@@ -195,7 +195,7 @@ jobs:
           grep -q 'onWindowFocusChanged(Z)V' work/smali_classes10/com/gold/extension/youtube/brand/ZVersionReelBackView.smali
           grep -q 'if-nez v0, :done' work/smali_classes10/com/gold/extension/youtube/brand/ZVersionWatermark.smali
           grep -q 'onVisibilityChanged(Landroid/view/View;I)V' work/smali_classes10/com/gold/extension/youtube/brand/ZVersionWatermark.smali
-          grep -q "21.26.364 (v1.2.1)" work/res/xml/youtube_prefs.xml
+          grep -q "21.26.364 (v2.0-lts)" work/res/xml/youtube_prefs.xml
           unzip -p dist/T-YouTube-Zversion.apk classes10.dex | grep -a -q "ZVersionReelBackView"
 
           python3 ci/test-one-app.py --work work --dex build/setup-dex/classes.dex \
@@ -233,7 +233,7 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" \
               --title "T YouTube test build $GITHUB_REF_NAME" \
-              --notes "v1.2.1 launch-guard test build, built from stable v1.0.1 at commit $GITHUB_SHA. Fixes the black screen: the launcher never opens YouTube when microG is missing or older than the bundled build; it shows the checklist with Update instead. Adds an optional Google account row (Android's normal sign-in, no second app) and a Diagnostics > Share report for crash reports without USB debugging. Keeps the v1.2.0 one-app setup, bundled MicroG-RE 7.3.0 -noicon, hidden microG icon, Issue #2 watermark fix (11.5sp at 0.55 alpha) and the no-op checkGmsCore. Package, version code and AOSP testkey signature are unchanged, so it installs over v1.2.0 with data intact. See T-YouTube-Zversion-TEST-README.txt for the device checklist." \
+              --notes "T YouTube v2.0-lts test build, built from stable v1.0.1 at commit $GITHUB_SHA. The one-app build: bundled MicroG-RE 7.6.1 -noicon (up from 7.3.0) is installed by the setup screen, so there is no separate microG download and only T YouTube gets an icon. Includes the v1.2.1 launch guard (never opens YouTube without a ready microG, so no black screen), the optional Google sign-in row (Android's normal account screen), and Diagnostics > Share for reports without USB debugging. Keeps the v1.2.0 one-app setup, hidden microG icon, Issue #2 watermark fix (11.5sp at 0.55 alpha) and the no-op checkGmsCore. Package, version code and AOSP testkey signature are unchanged, so it installs over v1.2.0 with data intact. Classic/New UI switch and the rebased Current track are NOT in this build. See T-YouTube-Zversion-TEST-README.txt for the device checklist." \
               --prerelease \
               dist/T-YouTube-Zversion.apk \
               dist/T-YouTube-Zversion-TEST-README.txt
