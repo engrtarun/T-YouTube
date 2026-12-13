@@ -20,14 +20,18 @@ import sys
 from pathlib import Path
 
 MORPHE_KEY = re.compile(r'android:key="(morphe_[^"]+)"')
+# The v1.0.1 base is a Morphe fork whose extension was renamed to
+# com.gold.extension, so its patch preferences use youtube_* keys.
+YOUTUBE_KEY = re.compile(r'android:key="(youtube_[^"]+)"')
 TYT_KEY = re.compile(r'android:key="(tyt_[^"]+)"')
 
 
-def extract(path: Path) -> tuple[list[str], list[str]]:
+def extract(path: Path) -> tuple[list[str], list[str], list[str]]:
     text = path.read_text(encoding="utf-8")
     morphe = sorted(set(MORPHE_KEY.findall(text)))
+    youtube = sorted(set(YOUTUBE_KEY.findall(text)))
     tyt = sorted(set(TYT_KEY.findall(text)))
-    return morphe, tyt
+    return morphe, youtube, tyt
 
 
 def main() -> int:
@@ -40,11 +44,13 @@ def main() -> int:
         print(f"FAIL: {args.prefs} not found", file=sys.stderr)
         return 2
 
-    morphe, tyt = extract(args.prefs)
+    morphe, youtube, tyt = extract(args.prefs)
     lines = [
         f"# source: {args.prefs}",
         f"# morphe preference keys: {len(morphe)}",
         *morphe,
+        f"# youtube preference keys: {len(youtube)}",
+        *youtube,
         f"# tyt preference keys: {len(tyt)}",
         *tyt,
         "",
@@ -53,7 +59,8 @@ def main() -> int:
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(text, encoding="utf-8")
-        print(f"wrote {args.output} ({len(morphe)} morphe keys, {len(tyt)} tyt keys)")
+        print(f"wrote {args.output} ({len(morphe)} morphe, "
+              f"{len(youtube)} youtube, {len(tyt)} tyt keys)")
     else:
         print(text)
     return 0

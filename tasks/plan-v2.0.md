@@ -269,6 +269,10 @@ there. `ci/extract-patch-list.py` turns the XML into a sorted key list. Map
 those keys back to patch names, then freeze the list in
 `ci/base-patches.txt`.
 
+First run (2026-12-13): **512 keys, all `youtube_*`**, zero `morphe_*` - the
+fork renamed the extension to `com.gold.extension`. The inventory is checked in;
+the remaining work is mapping the keys to Morphe patch names.
+
 ### Package-name problem (must be decided)
 
 YT Pro did us a favour: its base is already renamed to
