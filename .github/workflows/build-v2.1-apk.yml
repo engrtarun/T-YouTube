@@ -1,0 +1,176 @@
+name: Build T YouTube v2.1 APK
+
+# Rebuilds the T YouTube setup overlay on the Morphe-patched YouTube
+# 21.35.448 base (latest UI Morphe supports), signs it with the same AOSP
+# testkey as every earlier build, and runs the v2.1 acceptance gate.
+#
+# Trigger: push a tag named test-v2.1-* (creates a prerelease with the APK),
+# or run it manually from the Actions tab.
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "test-v2.1-*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-v21-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BASE_APK_URL: https://github.com/engrtarun/T-YouTube/releases/download/base-21.35.448/tyt-base-21.35.448-unsigned.apk
+  BASE_APK_SHA256: fab55e4eed91015a1ebaf6a711ebe37e6c8c367ae133d150b4516addd400b39b
+  APKTOOL_VERSION: 2.11.1
+  CERT_SHA256: a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc
+  MICROG_VERSION: 7.6.1
+  MICROG_CERT_SHA256: 0b6c9515afb195fac59601696ba0a7907a0b217ccf720b43148427ccf64343e7
+  MICROG_ARM64_SHA256: 4487ec4d5c1a0d37c1690b22c9fa20ffb154a33bf359832190d25515dc129703
+  MICROG_V7_SHA256: 9bcfe4df692fd57cdd1a7aa441fd1ac2394e71dbdd22ad7adad61d27b0526d5b
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Download patched 21.35.448 base and verify checksum
+        run: |
+          curl -fL --retry 3 --retry-delay 5 -o base.apk "$BASE_APK_URL"
+          echo "$BASE_APK_SHA256  base.apk" | sha256sum -c -
+
+      - name: Download apktool ${{ env.APKTOOL_VERSION }}
+        run: |
+          curl -fL --retry 3 -o apktool.jar \
+            "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar"
+
+      - name: Download official MicroG-RE ${{ env.MICROG_VERSION }} assets
+        run: |
+          mkdir -p microg-assets
+          BASE="https://github.com/MorpheApp/MicroG-RE/releases/download/${MICROG_VERSION}"
+          curl -fL --retry 3 --retry-delay 5 -o "microg-assets/microg-${MICROG_VERSION}-noicon-arm64-v8a.apk" \
+            "$BASE/microg-${MICROG_VERSION}-noicon-arm64-v8a.apk"
+          curl -fL --retry 3 --retry-delay 5 -o "microg-assets/microg-${MICROG_VERSION}-noicon-armeabi-v7a.apk" \
+            "$BASE/microg-${MICROG_VERSION}-noicon-armeabi-v7a.apk"
+          echo "$MICROG_ARM64_SHA256  microg-assets/microg-${MICROG_VERSION}-noicon-arm64-v8a.apk" | sha256sum -c -
+          echo "$MICROG_V7_SHA256  microg-assets/microg-${MICROG_VERSION}-noicon-armeabi-v7a.apk" | sha256sum -c -
+
+      - name: Decode patched base (resources + raw dex)
+        run: java -Xmx6g -jar apktool.jar d -s -f base.apk -o work
+
+      - name: Apply T YouTube setup overlay
+        run: python3 scripts/apply-tyt-v2.py work microg-assets
+
+      - name: Compile one-app setup dex
+        run: |
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)"
+          PLATFORM="$(ls -d "$ANDROID_HOME"/platforms/android-* | sort -V | tail -n1)"
+          echo "Using $BT and $PLATFORM"
+          mkdir -p build/setup-classes build/setup-dex
+          javac --release 8 -encoding UTF-8 -Xlint:-options \
+            -classpath "$PLATFORM/android.jar" \
+            -d build/setup-classes \
+            $(find setup-src -name '*.java')
+          "$BT/d8" --min-api 29 --lib "$PLATFORM/android.jar" \
+            --output build/setup-dex \
+            $(find build/setup-classes -name '*.class')
+          test -f build/setup-dex/classes.dex
+
+      - name: Rebuild APK
+        run: |
+          mkdir -p dist
+          java -Xmx6g -jar apktool.jar b work -o dist/unsigned.apk
+
+      - name: Add classes17.dex to the APK
+        run: |
+          cp build/setup-dex/classes.dex dist/classes17.dex
+          (cd dist && zip -j -0 unsigned.apk classes17.dex)
+          unzip -l dist/unsigned.apk | grep -E 'classes17\.dex$'
+
+      - name: Zipalign
+        run: |
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n1)"
+          echo "BUILD_TOOLS=$BT" >> "$GITHUB_ENV"
+          "$BT/zipalign" -p -f 4 dist/unsigned.apk dist/aligned.apk
+
+      - name: Fetch AOSP testkey and verify certificate fingerprint
+        run: |
+          base="https://android.googlesource.com/platform/build/+/refs/heads/master/target/product/security"
+          curl -fsSL "$base/testkey.pk8?format=TEXT" | base64 -d > testkey.pk8
+          curl -fsSL "$base/testkey.x509.pem?format=TEXT" | base64 -d > testkey.x509.pem
+          FP="$(openssl x509 -in testkey.x509.pem -noout -fingerprint -sha256 \
+                | sed 's/^.*=//' | tr -d ':' | tr 'A-F' 'a-f')"
+          echo "cert sha256: $FP"
+          test "$FP" = "$CERT_SHA256"
+
+      - name: Sign with AOSP testkey (same signature as every earlier build)
+        run: |
+          mkdir -p dist
+          "$BUILD_TOOLS/apksigner" sign \
+            --key testkey.pk8 --cert testkey.x509.pem \
+            --v1-signing-enabled false \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out dist/T-YouTube-V2.1.apk dist/aligned.apk
+
+      - name: Verify APK
+        run: |
+          "$BUILD_TOOLS/apksigner" verify --print-certs dist/T-YouTube-V2.1.apk | tee dist/verify.txt
+          grep -qi "$CERT_SHA256" dist/verify.txt
+
+          "$BUILD_TOOLS/aapt2" dump badging dist/T-YouTube-V2.1.apk | head -n1 | tee dist/badging.txt
+          grep -q "package: name='com.gold.android.youtube' versionCode='2147483647'" dist/badging.txt
+          grep -q "versionName='21.35.448'" dist/badging.txt
+
+          python3 ci/test-v2.1.py --apk dist/T-YouTube-V2.1.apk \
+            --aapt2 "$BUILD_TOOLS/aapt2" \
+            --apksigner "$BUILD_TOOLS/apksigner"
+
+          SIZE="$(stat -c%s dist/T-YouTube-V2.1.apk)"
+          SHA="$(sha256sum dist/T-YouTube-V2.1.apk | cut -d' ' -f1)"
+          sed -i "s/^APK size: .*/APK size: $SIZE bytes/; s/^SHA-256: .*/SHA-256: $SHA/" ci/TEST-BUILD-README-v2.1.txt
+          cp ci/TEST-BUILD-README-v2.1.txt dist/T-YouTube-V2.1-TEST-README.txt
+          echo "size: $SIZE bytes"
+          echo "sha256: $SHA"
+          ls -lh dist/
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: T-YouTube-V2.1-${{ github.sha }}
+          path: |
+            dist/T-YouTube-V2.1.apk
+            dist/T-YouTube-V2.1-TEST-README.txt
+            dist/verify.txt
+            dist/badging.txt
+          compression-level: 0
+          retention-days: 14
+
+      - name: Publish prerelease (tag builds only)
+        if: startsWith(github.ref, 'refs/tags/test-v2.1-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" \
+              dist/T-YouTube-V2.1.apk \
+              dist/T-YouTube-V2.1-TEST-README.txt --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "T YouTube test build $GITHUB_REF_NAME" \
+              --notes "T YouTube v2.1 test build on the official YouTube 21.35.448 base, patched by Morphe 2.5.0 (latest UI Morphe supports). Package com.gold.android.youtube, versionCode 2147483647, AOSP testkey: it updates over v2.0-lts-4 with data intact. The setup overlay is unchanged: uses the microG already on the phone, Android account picker (no password), one-tap notifications and battery exemption, then YouTube. Bundled microG 7.6.1 is only installed when the phone has none. Built at commit $GITHUB_SHA. See T-YouTube-V2.1-TEST-README.txt for the device checklist." \
+              --prerelease \
+              dist/T-YouTube-V2.1.apk \
+              dist/T-YouTube-V2.1-TEST-README.txt
+          fi
