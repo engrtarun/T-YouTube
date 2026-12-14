@@ -1,5 +1,5 @@
-T YouTube v2.0-lts-3 test build (crash recorder, one app, latest microG, launch guard)
-=====================================================================================
+T YouTube v2.0-lts-4 test build (no extra downloads, phone account, crash recorder)
+=================================================================================
 
 Package: com.gold.android.youtube
 Base: T YouTube v1.0.1 (YouTube 21.26.364)
@@ -8,9 +8,25 @@ Min Android: 10 (API 29)
 APK size: (filled in by CI)
 SHA-256: (filled in by CI)
 
-WHAT IS NEW IN v2.0-lts-3
+WHAT IS NEW IN v2.0-lts-4
 -------------------------
-0) The instant close is fixed (new in v2.0-lts-3)
+0) No second app to download (new in v2.0-lts-4)
+   Setup accepts the microG already on the phone. 7.2.1 is used as-is; the
+   bundled 7.6.1 is never pushed and "Install unknown apps" is not needed when
+   microG is present. If microG is missing, the bundled copy is installed from
+   inside the APK, with no internet.
+
+1) The Google account already on the phone (new in v2.0-lts-4)
+   The account row opens Android's account picker. Pick the account that is
+   already signed in - no Gmail address and no password. If there is no
+   account, the picker offers "Add account" like the Play Store does.
+
+2) One-tap finish (new in v2.0-lts-4)
+   Continue asks for notifications and battery exemption only when they are
+   missing, then opens YouTube. Storage needs no permission on Android 10+;
+   downloads use the app's own folder.
+
+3) The instant close is fixed (v2.0-lts-3)
    Symptom: tap T YouTube, the screen flashes and the app disappears before
    setup can draw. Cause: the setup screen called
    Window.getInsetsController() before the window had a decor view, so
@@ -19,7 +35,7 @@ WHAT IS NEW IN v2.0-lts-3
    installs the decor and is fully guarded, and any setup failure now shows a
    readable crash screen instead of closing.
 
-1) Crash recorder (new in v2.0-lts-2)
+4) Crash recorder (v2.0-lts-2)
    If T YouTube ever closes on launch again, the reason is no longer
    invisible. The app reads Android's own exit history (the stack trace the
    system kept for this package), writes it to Download/T-YouTube, and lists
@@ -32,8 +48,8 @@ WHAT WAS NEW IN v2.0-lts
    file manager, no second launcher icon. The bundled bytes come from the
    official MorpheApp/MicroG-RE 7.6.1 release, are verified by size + SHA-256
    while streaming, and are installed through Android's PackageInstaller.
-   If an older microG (for example 7.3.0) is already installed, the checklist
-   shows Update instead of silently opening YouTube.
+   The bundled copy is used only when no microG is installed; an existing
+   microG is accepted as-is.
 
 2) No more black screen (the v1.2.1 launch guard)
    The launcher never forwards to YouTube when microG is missing, disabled or
@@ -51,7 +67,7 @@ WHAT WAS NEW IN v2.0-lts
    reporting a crash; USB debugging is not needed.
 
 5) Build marker
-   About shows "Play Store Version 21.26.364 (v2.0-lts-3)".
+   About shows "Play Store Version 21.26.364 (v2.0-lts-4)".
 
 WHAT WAS NEW IN v1.2.0
 ----------------------

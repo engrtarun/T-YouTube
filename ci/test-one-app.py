@@ -80,6 +80,19 @@ def test_sources() -> None:
           setup.read_text(encoding="utf-8").split("private void applyWindow", 1)[1]
           .split("private void applyInsets", 1)[0])
 
+    # v2.0-lts-4: use the microG and Google account already on the phone.
+    installer = (root / "setup-src/com/gold/youtube/MicroG/MicroGInstaller.java")
+    ready = installer.read_text(encoding="utf-8").split("static boolean isReady", 1)[1]
+    ready = ready.split("}", 1)[0]
+    check("setup: any installed microG is ready (no version gate)",
+          "isInstalled" in ready and "isEnabled" in ready
+          and "installedVersionCode" not in ready)
+    activity = setup.read_text(encoding="utf-8")
+    check("setup: Google row uses the system account picker",
+          "newChooseAccountIntent" in activity)
+    check("setup: microG update is not forced",
+          "Update available" not in activity)
+
 
 def test_work(work: pathlib.Path) -> None:
     manifest = (work / "AndroidManifest.xml").read_text(encoding="utf-8")
@@ -132,7 +145,7 @@ def test_work(work: pathlib.Path) -> None:
     check("settings: existing microG row kept",
           'android:key="microg_settings"' in prefs)
     check("settings: About build marker v2.0-lts",
-          'android:summary="21.26.364 (v2.0-lts-3)"' in prefs)
+          'android:summary="21.26.364 (v2.0-lts-4)"' in prefs)
     check("settings: one About screen only",
           prefs.count('android:key="youtube_settings_screen_13_about"') == 1)
 

@@ -141,10 +141,16 @@ final class MicroGInstaller {
         }
     }
 
+    /**
+     * True when the phone already has a usable microG.
+     *
+     * Version is deliberately not checked: 7.2.1 on the user's phone works, and
+     * forcing a 7.6.1 download for a version bump was the wrong trade. If an
+     * old microG cannot run YouTube, the crash recorder writes the reason to
+     * Download/T-YouTube instead of the setup blocking the user.
+     */
     static boolean isReady(Context context) {
-        return isInstalled(context)
-                && isEnabled(context)
-                && installedVersionCode(context) >= MICROG_VERSION_CODE;
+        return isInstalled(context) && isEnabled(context);
     }
 
     /**

@@ -44,3 +44,5 @@ desktop.ini
 .idea/
 .vscode/
 *.swp
+# local scratch pad
+TODO.md

@@ -1274,7 +1274,7 @@ def main() -> int:
         root, ABOUT_PREFS,
         'android:key="youtube_downloads_package_name" android:summary="21.20.402"',
         'android:key="youtube_downloads_package_name" '
-        'android:summary="21.26.364 (v2.0-lts-3)"',
+        'android:summary="21.26.364 (v2.0-lts-4)"',
         "About: add a visible v2.0-lts build marker",
     ):
         return 1
@@ -1401,7 +1401,7 @@ def main() -> int:
             "Shorts: the brand loop starts on the hidden-to-visible transition",
         ),
         (
-            'android:summary="21.26.364 (v2.0-lts-3)"' in about_prefs,
+            'android:summary="21.26.364 (v2.0-lts-4)"' in about_prefs,
             "About: the v2.0-lts marker is visible",
         ),
         (

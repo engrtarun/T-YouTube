@@ -1,5 +1,6 @@
 package com.gold.youtube.MicroG;
 
+import android.accounts.AccountManager;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
@@ -49,6 +50,7 @@ public final class MicroGActivity extends Activity {
     private static final String RELEASE_PAGE =
             "https://github.com/engrtarun/T-YouTube/releases/latest";
     private static final int REQ_NOTIFICATIONS = 1001;
+    private static final int REQ_GOOGLE_ACCOUNT = 1002;
 
     private static final int SCREEN_WELCOME = 0;
     private static final int SCREEN_CHECKLIST = 1;
@@ -77,6 +79,7 @@ public final class MicroGActivity extends Activity {
     private boolean awaitingSystemInstaller;
     private boolean permissionAttempted;
     private boolean pendingContinue;
+    private boolean pendingBatteryContinue;
     private boolean installRunning;
     private boolean cancelled;
     private int preparingPercent;
@@ -190,6 +193,13 @@ public final class MicroGActivity extends Activity {
                 return;
             }
         }
+        if (pendingBatteryContinue) {
+            pendingBatteryContinue = false;
+            if (screen == SCREEN_CHECKLIST) {
+                openApp();
+                return;
+            }
+        }
         if (screen == SCREEN_CHECKLIST) {
             showChecklist();
         }
@@ -246,9 +256,13 @@ public final class MicroGActivity extends Activity {
             return;
         }
         if (MicroGInstaller.isInstalled(this) && MicroGInstaller.isEnabled(this)) {
-            if (!MicroGInstaller.isReady(this)) {
-                // An older microG can look healthy in Settings but crash
-                // YouTube on launch. Offer the update instead of forwarding.
+            // Use the microG that is already on the phone. No download, no
+            // version gate: a failed launch is recorded by CrashLog instead.
+            if (!manageMode
+                    && !SetupPrefs.getBoolean(this, SetupPrefs.KEY_LTS4_INTRO, false)) {
+                // One-time screen for the v2.0-lts-4 change: show that microG
+                // is already fine and let the user pick the phone account.
+                SetupPrefs.putBoolean(this, SetupPrefs.KEY_LTS4_INTRO, true);
                 showChecklist();
                 return;
             }
@@ -415,14 +429,14 @@ public final class MicroGActivity extends Activity {
 
         boolean ready = MicroGInstaller.isReady(this);
         TextView headline = label(
-                manageMode && ready ? "Everything is set up." : "3 small steps.",
+                manageMode && ready ? "Everything is set up." : "Almost ready.",
                 24, TEXT, Typeface.BOLD);
         content.addView(headline, matchLp(8));
 
         TextView subhead = label(
                 manageMode && ready
-                        ? "microG is installed and up to date."
-                        : "microG is required. The other two take a tap.",
+                        ? "microG is ready."
+                        : "microG is already on this phone. Nothing else to download.",
                 14, MUTED, Typeface.NORMAL);
         content.addView(subhead, matchLp(6));
 
@@ -488,14 +502,7 @@ public final class MicroGActivity extends Activity {
     private void addMicroGRow() {
         boolean installed = MicroGInstaller.isInstalled(this);
         boolean enabled = MicroGInstaller.isEnabled(this);
-        long versionCode = MicroGInstaller.installedVersionCode(this);
         String versionName = MicroGInstaller.installedVersionName(this);
-        boolean current = installed && enabled
-                && versionCode >= MicroGInstaller.MICROG_VERSION_CODE;
-        boolean outdated = installed && enabled
-                && versionCode < MicroGInstaller.MICROG_VERSION_CODE;
-        boolean official = installed && MicroGInstaller.isOfficialSignature(this);
-        boolean permissionOff = !MicroGInstaller.canRequestPackageInstalls(this);
         int lastStatus = SetupPrefs.getInt(
                 this, SetupPrefs.KEY_LAST_STATUS, Integer.MIN_VALUE);
         boolean aborted = lastStatus == PackageInstaller.STATUS_FAILURE_ABORTED;
@@ -524,26 +531,10 @@ public final class MicroGActivity extends Activity {
                     MicroGInstaller.openAppInfo(MicroGActivity.this, MicroGInstaller.MICROG_PACKAGE);
                 }
             };
-        } else if (outdated) {
-            subtitle = "Update available · " + versionName + " > 7.6.1";
-            action = "Update";
-            actionRun = new Runnable() {
-                @Override
-                public void run() {
-                    beginInstallFlow();
-                }
-            };
-        } else if (!official) {
-            subtitle = "Installed · " + versionName + " (different build).";
-            action = "Details";
-            actionRun = new Runnable() {
-                @Override
-                public void run() {
-                    showDifferentBuildDialog();
-                }
-            };
         } else {
-            subtitle = "Installed · " + versionName;
+            // Any installed microG is accepted. The user explicitly does not
+            // want a second download just to bump 7.2.1 to 7.6.1.
+            subtitle = "Ready (" + versionName + "). No download needed.";
             action = "Settings";
             actionRun = new Runnable() {
                 @Override
@@ -552,20 +543,10 @@ public final class MicroGActivity extends Activity {
                 }
             };
         }
-        if (!current && permissionOff && !"Turn on".equals(action)) {
-            subtitle = subtitle + " Install permission off.";
-            action = "Open settings";
-            actionRun = new Runnable() {
-                @Override
-                public void run() {
-                    permissionAttempted = true;
-                    MicroGInstaller.openInstallPermissionSettings(MicroGActivity.this);
-                }
-            };
-        }
-
-        addRow("microG", subtitle, current ? "READY" : "REQUIRED",
-                current ? GREEN : RED, action, current ? GREEN : CYAN, actionRun);
+        addRow("microG", subtitle,
+                installed && enabled ? "READY" : "REQUIRED",
+                installed && enabled ? GREEN : RED,
+                action, installed && enabled ? GREEN : CYAN, actionRun);
     }
 
     private void addNotificationRow() {
@@ -627,40 +608,74 @@ public final class MicroGActivity extends Activity {
     private void addGoogleAccountRow() {
         boolean ready = MicroGInstaller.isInstalled(this)
                 && MicroGInstaller.isEnabled(this);
+        String account = SetupPrefs.getString(
+                this, SetupPrefs.KEY_GOOGLE_ACCOUNT, "");
         String subtitle;
         String action = null;
         Runnable actionRun = null;
         if (!ready) {
-            subtitle = "Available after microG is installed.";
-        } else {
-            subtitle = "Optional. Choose MicroG RE on the next screen.";
-            action = "Sign in";
+            subtitle = "Available after microG is ready.";
+        } else if (!account.isEmpty()) {
+            subtitle = "Using " + account + ". No password needed.";
+            action = "Change";
             actionRun = new Runnable() {
                 @Override
                 public void run() {
-                    openGoogleAccount();
+                    pickGoogleAccount();
+                }
+            };
+        } else {
+            subtitle = "Pick the Google account already on this phone.";
+            action = "Choose";
+            actionRun = new Runnable() {
+                @Override
+                public void run() {
+                    pickGoogleAccount();
                 }
             };
         }
         addRow("Google account", subtitle, "OPTIONAL", DIM, action, CYAN, actionRun);
     }
 
-    private void openGoogleAccount() {
-        Intent intent = new Intent(Settings.ACTION_ADD_ACCOUNT);
-        // microG-RE registers its authenticator as "app.revanced"; official Play
-        // Services uses "com.google". Show both when present; filtering on
-        // com.google alone hides microG and leaves an empty account screen.
-        intent.putExtra(Settings.EXTRA_ACCOUNT_TYPES,
-                new String[]{"app.revanced", "com.google"});
+    /**
+     * System account picker: lists the accounts already signed in on the phone
+     * and returns the picked name. No password, no new account, no permission.
+     */
+    private void pickGoogleAccount() {
         try {
-            startActivity(intent);
+            Intent intent = AccountManager.newChooseAccountIntent(
+                    null, null, new String[]{"com.google", "app.revanced"},
+                    true, null, null, null, null);
+            startActivityForResult(intent, REQ_GOOGLE_ACCOUNT);
             return;
         } catch (Throwable first) {
-            Log.w("TytSetup", "No add-account screen", first);
+            Log.w("TytSetup", "No account picker", first);
         }
+        // Older/odd ROMs: fall back to the system add-account screen.
         try {
-            startActivity(new Intent(Settings.ACTION_SETTINGS));
+            Intent intent = new Intent(Settings.ACTION_ADD_ACCOUNT);
+            intent.putExtra(Settings.EXTRA_ACCOUNT_TYPES,
+                    new String[]{"app.revanced", "com.google"});
+            startActivity(intent);
         } catch (Throwable ignored) {
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_GOOGLE_ACCOUNT
+                || resultCode != RESULT_OK || data == null) {
+            return;
+        }
+        String name = data.getStringExtra(AccountManager.KEY_ACCOUNT_NAME);
+        if (name == null || name.isEmpty()) {
+            return;
+        }
+        SetupPrefs.putString(this, SetupPrefs.KEY_GOOGLE_ACCOUNT, name);
+        Toast.makeText(this, "Using " + name, Toast.LENGTH_SHORT).show();
+        if (screen == SCREEN_CHECKLIST) {
+            showChecklist();
         }
     }
 
@@ -753,7 +768,13 @@ public final class MicroGActivity extends Activity {
                 return;
             }
         }
-        showSuccess();
+        if (!MicroGInstaller.isIgnoringBatteryOptimizations(this)) {
+            // One tap: the system dialog is the whole permission.
+            pendingBatteryContinue = true;
+            MicroGInstaller.requestBatteryExemption(this);
+            return;
+        }
+        openApp();
     }
 
     private void showDifferentBuildDialog() {
@@ -1238,9 +1259,9 @@ public final class MicroGActivity extends Activity {
         String headlineText = "You're all set.";
         String bodyText;
         if (notifOff || batteryOff) {
-            bodyText = "microG is installed. You can turn on notifications and battery later in Settings.";
+            bodyText = "microG is ready. You can turn on notifications and battery later in Settings.";
         } else {
-            bodyText = "microG is installed. T YouTube is ready.";
+            bodyText = "microG is ready. T YouTube is ready.";
         }
 
         TextView headline = label(headlineText, 24, TEXT, Typeface.BOLD);
@@ -1261,11 +1282,11 @@ public final class MicroGActivity extends Activity {
         });
         content.addView(open, matchHeightLp(52, 28));
 
-        TextView signIn = textButton("Sign in with Google (optional)", CYAN);
+        TextView signIn = textButton("Choose Google account (optional)", CYAN);
         signIn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                openGoogleAccount();
+                pickGoogleAccount();
             }
         });
         content.addView(signIn, matchHeightLp(48, 4));

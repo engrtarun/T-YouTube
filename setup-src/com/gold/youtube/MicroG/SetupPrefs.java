@@ -19,6 +19,8 @@ final class SetupPrefs {
     static final String KEY_LAST_STATUS = "last_status";
     static final String KEY_LAST_MESSAGE = "last_message";
     static final String KEY_NOTIF_ASKED = "notif_asked";
+    static final String KEY_GOOGLE_ACCOUNT = "google_account";
+    static final String KEY_LTS4_INTRO = "lts4_intro";
 
     private SetupPrefs() {
     }
