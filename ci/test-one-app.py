@@ -242,8 +242,8 @@ def test_dex(dex: pathlib.Path) -> None:
           b"Lcom/gold/youtube/MicroG/MicroGInstaller;" in data)
     check("dex: no AndroidX imports",
           b"Landroidx/" not in data)
-    check("dex: Google sign-in action",
-          b"Sign in with Google (optional)" in data)
+    check("dex: Google account picker action",
+          b"Choose Google account (optional)" in data)
     check("dex: diagnostics action",
           b"Share diagnostics" in data)
 
