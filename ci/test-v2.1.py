@@ -83,7 +83,8 @@ def main() -> int:
     check(f"versionCode is {VERSION_CODE}", f"versionCode='{VERSION_CODE}'" in badging)
     check(f"versionName is {VERSION_NAME}", f"versionName='{VERSION_NAME}'" in badging)
     check("label is T YouTube", "application-label:'T YouTube'" in badging)
-    check("minSdk is 29", "sdkVersion:'29'" in badging)
+    check("minSdk is 29",
+          "sdkVersion:'29'" in badging or "minSdkVersion:'29'" in badging)
     check("arm64-v8a native code", "arm64-v8a" in badging)
     check("armeabi-v7a native code", "armeabi-v7a" in badging)
 
