@@ -134,7 +134,7 @@ jobs:
 
           SIZE="$(stat -c%s dist/T-YouTube-V2.1.apk)"
           SHA="$(sha256sum dist/T-YouTube-V2.1.apk | cut -d' ' -f1)"
-          sed -i "s/^APK size: .*/APK size: $SIZE bytes/; s/^SHA-256: .*/SHA-256: $SHA/" ci/TEST-BUILD-README-v2.1.txt
+          sed -i "s/^APK size .*/APK size       $SIZE bytes/; s/^SHA-256 .*/SHA-256        $SHA/" ci/TEST-BUILD-README-v2.1.txt
           cp ci/TEST-BUILD-README-v2.1.txt dist/T-YouTube-V2.1-TEST-README.txt
           echo "size: $SIZE bytes"
           echo "sha256: $SHA"

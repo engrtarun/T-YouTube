@@ -14,6 +14,8 @@ Version name   21.35.448
 Version code   2147483647
 Signature      AOSP testkey (same as every previous build)
 Base           official YouTube 21.35.448 (nodpi, all ABIs)
+APK size       305,672,903 bytes
+SHA-256        eb0df85e967df63c43c31f23f5b6c6cdbaed0bc9388872dd9cd844b5c6b8f20e
 microG         uses the one already on the phone (app.revanced.android.gms);
                bundled 7.6.1 is only installed when the phone has none
 
@@ -33,7 +35,7 @@ First-run checklist
 [ ] Open the app a second time: it goes straight to YouTube.
 [ ] Account menu in YouTube shows the same email picked in setup.
 [ ] New UI is visible (current bottom navigation, player, Shorts, You tab).
-[ ] Settings > Setup & permissions opens the setup screen in manage mode.
+[ ] Tapping the icon again opens straight into YouTube (no setup loop).
 [ ] Old app state is intact: subscriptions, history, downloads.
 
 Known limits
