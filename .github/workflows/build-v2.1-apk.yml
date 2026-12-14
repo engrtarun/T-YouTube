@@ -21,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BASE_APK_URL: https://github.com/engrtarun/T-YouTube/releases/download/base-21.35.448/tyt-base-21.35.448-unsigned.apk
+  BASE_APK_URL: https://github.com/engrtarun/T-YouTube/releases/download/base-21.35.448/tyt-base-unsigned.apk
   BASE_APK_SHA256: fab55e4eed91015a1ebaf6a711ebe37e6c8c367ae133d150b4516addd400b39b
   APKTOOL_VERSION: 2.11.1
   CERT_SHA256: a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc
