@@ -130,13 +130,6 @@ def main() -> int:
           "com.gold.android.youtube.tytcrash" in tree)
     check("microG package query", MICROG_PACKAGE in tree)
 
-    settings = run([args.aapt2, "dump", "xmltree", str(apk),
-                    "--file", "res/xml/settings_fragment.xml"])
-    check("settings row in classic layout", "tyt_setup_preferences" in settings)
-    cairo = run([args.aapt2, "dump", "xmltree", str(apk),
-                 "--file", "res/xml/settings_fragment_cairo.xml"])
-    check("settings row in Cairo layout", "tyt_setup_preferences" in cairo)
-
     if args.apksigner:
         certs = run([args.apksigner, "verify", "--print-certs", str(apk)])
         check("signed with AOSP testkey", CERT_SHA256 in certs.lower(),

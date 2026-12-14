@@ -23,7 +23,6 @@ concurrency:
 env:
   BASE_APK_URL: https://github.com/engrtarun/T-YouTube/releases/download/base-21.35.448/tyt-base-unsigned.apk
   BASE_APK_SHA256: fab55e4eed91015a1ebaf6a711ebe37e6c8c367ae133d150b4516addd400b39b
-  APKTOOL_VERSION: 2.11.1
   CERT_SHA256: a40da80a59d170caa950cf15c18c454d47a39b26989d8b640ecd745ba71bf5dc
   MICROG_VERSION: 7.6.1
   MICROG_CERT_SHA256: 0b6c9515afb195fac59601696ba0a7907a0b217ccf720b43148427ccf64343e7
@@ -50,10 +49,10 @@ jobs:
           curl -fL --retry 3 --retry-delay 5 -o base.apk "$BASE_APK_URL"
           echo "$BASE_APK_SHA256  base.apk" | sha256sum -c -
 
-      - name: Download apktool ${{ env.APKTOOL_VERSION }}
+      - name: Download APKEditor 1.4.9
         run: |
-          curl -fL --retry 3 -o apktool.jar \
-            "https://github.com/iBotPeaches/Apktool/releases/download/v${APKTOOL_VERSION}/apktool_${APKTOOL_VERSION}.jar"
+          curl -fL --retry 3 -o APKEditor.jar \
+            "https://github.com/REAndroid/APKEditor/releases/download/V1.4.9/APKEditor-1.4.9.jar"
 
       - name: Download official MicroG-RE ${{ env.MICROG_VERSION }} assets
         run: |
@@ -66,11 +65,11 @@ jobs:
           echo "$MICROG_ARM64_SHA256  microg-assets/microg-${MICROG_VERSION}-noicon-arm64-v8a.apk" | sha256sum -c -
           echo "$MICROG_V7_SHA256  microg-assets/microg-${MICROG_VERSION}-noicon-armeabi-v7a.apk" | sha256sum -c -
 
-      - name: Decode patched base (resources + raw dex)
-        run: java -Xmx6g -jar apktool.jar d -s -f base.apk -o work
+      - name: Decode patched base (text manifest, raw resources and dex)
+        run: java -Xmx6g -jar APKEditor.jar d -t xml -dex -keep-res-path -i base.apk -o work
 
       - name: Apply T YouTube setup overlay
-        run: python3 scripts/apply-tyt-v2.py work microg-assets
+        run: python3 scripts/apply-tyt-v2-editor.py work microg-assets
 
       - name: Compile one-app setup dex
         run: |
@@ -90,12 +89,8 @@ jobs:
       - name: Rebuild APK
         run: |
           mkdir -p dist
-          java -Xmx6g -jar apktool.jar b work -o dist/unsigned.apk
-
-      - name: Add classes17.dex to the APK
-        run: |
-          cp build/setup-dex/classes.dex dist/classes17.dex
-          (cd dist && zip -j -0 unsigned.apk classes17.dex)
+          cp build/setup-dex/classes.dex work/dex/classes17.dex
+          java -Xmx6g -jar APKEditor.jar b -t xml -i work -o dist/unsigned.apk
           unzip -l dist/unsigned.apk | grep -E 'classes17\.dex$'
 
       - name: Zipalign

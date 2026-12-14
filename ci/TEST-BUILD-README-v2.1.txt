@@ -41,6 +41,9 @@ Known limits
 - The base is 21.35.448 because Morphe 2.5.0 does not patch newer official
   versions. When Morphe supports 21.49+, the same pipeline can rebase again.
 - microG is used as-is; this build does not bundle or require a second app.
+- The "Settings > Setup & permissions" row from v2.0 is not in this build: the
+  new base's resources are kept byte-for-byte, so only the first-run setup
+  screen is wired. If microG is disabled later, the icon opens setup again.
 - Old crash reports and the About marker text from lts-4 are not part of this
   base; the crash recorder is still active and writes to Download/T-YouTube.
 
